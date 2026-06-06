@@ -8,8 +8,17 @@ import * as XLSX_MODULE from "xlsx";
 const XLSX = (XLSX_MODULE as any).default || XLSX_MODULE;
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+let resolvedFilename = "";
+let resolvedDirname = "";
+
+try {
+  resolvedFilename = fileURLToPath(import.meta.url);
+  resolvedDirname = path.dirname(resolvedFilename);
+} catch (e) {
+  // Use CommonJS globals when bundled as CJS
+  resolvedFilename = __filename;
+  resolvedDirname = __dirname;
+}
 
 const app = express();
 const PORT = 3000;
