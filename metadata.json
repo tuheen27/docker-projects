@@ -1,0 +1,6 @@
+{
+  "name": "Helping Hand",
+  "description": "An AI-powered recipe generator that helps users cook delicious Indian dishes based on available household ingredients, saves compilation logs to Excel, and uploads reports to AWS S3.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
