@@ -500,16 +500,86 @@ app.post("/api/recipe", async (req, res) => {
       recipe: cachedRecipe,
       saved: true,
       historyCount,
-      cached: true
+      cached: true,
+      isLocalLlm: !!cachedRecipe.isLocalLlm,
+      isFallback: !!cachedRecipe.isFallback
     });
   }
 
   const hasApiKey = !!process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim() !== "";
+  const localLlmUrl = process.env.LOCAL_LLM_URL && process.env.LOCAL_LLM_URL.trim() !== "" ? process.env.LOCAL_LLM_URL.trim() : null;
   let recipeObject;
   let isFallback = false;
+  let isLocalLlm = false;
 
-  // 2. RUN LIVELY GEMINI OR NATIVE CHEF DEGRADED MODE (Workstation continues loading cleanly either way)
-  if (hasApiKey) {
+  // 2. RUN LOCAL LLM, LIVELY GEMINI, OR NATIVE CHEF DEGRADED MODE
+  if (localLlmUrl) {
+    try {
+      const targetModel = process.env.LOCAL_LLM_MODEL || "gemma2";
+      console.log(`[Local LLM] Contacting local endpoint: ${localLlmUrl}/chat/completions with model: ${targetModel}`);
+      
+      const promptText = `Suggest an authentic, appealing, and delicious Indian recipe utilizing some or all of these available ingredients: ${ingredients.join(", ")}. Keep in mind typical Indian home cooking and provide a perfect, mouth-watering dish. Your response MUST be valid JSON matching this exact schema:
+{
+  "recipeName": "Title of the cooking recipe in ${lang}",
+  "prepTime": "Estimated preparation time, e.g. '15 mins' or '১৫ মিনিট'",
+  "cookTime": "Estimated cooking time, e.g. '25 mins' or '২৫ মিনিট'",
+  "servings": "Suggested servings count",
+  "matchingIngredientsUsed": ["ingredientA", "ingredientB"],
+  "additionalIngredientsNeeded": ["requiredA", "requiredB"],
+  "instructions": ["Step 1 description", "Step 2 description"],
+  "chefTips": ["Pro tip 1", "Pro tip 2"]
+}
+Output only raw, clean JSON starting with '{' and ending with '}'. Do not include markdown codeblocks, notes, or chat chatter outside the JSON object. Keep it strictly in language: ${lang}.`;
+
+      const response = await fetch(`${localLlmUrl}/chat/completions`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          model: targetModel,
+          messages: [
+            {
+              role: "system",
+              content: lang === "Bengali"
+                ? "আপনি একজন অত্যন্ত অভিজ্ঞ ও আন্তরিক বাঙালি প্রধান শেফ। আপনি খুব সহজ ও সুস্বাদু উপায়ে ঘরের সাধারণ উপাদান দিয়ে মজাদার ভারতীয় ও বাঙালি রান্না শেখাতে ভালোবাসেন। আপনার পুরো উত্তর সুন্দর ও স্পষ্ট বাংলায় এবং নিষ্কলুষ JSON হরফে হতে হবে।"
+                : "You are a warm, highly experienced traditional Indian Head Chef. You love teaching others how to cook exquisite, flavor-packed Indian home-cooked meals easily with minimal ingredients. You always respond with clean valid JSON text only conforming to the requested schema."
+            },
+            {
+              role: "user",
+              content: promptText
+            }
+          ],
+          temperature: 0.7,
+          response_format: { type: "json_object" }
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`Local LLM server responded with HTTP status: ${response.status}`);
+      }
+
+      const llmResult = await response.json();
+      const contentText = llmResult.choices[0].message.content.trim();
+      
+      let cleanedJson = contentText;
+      if (cleanedJson.startsWith("```")) {
+        cleanedJson = cleanedJson.replace(/^```json\s*/i, "").replace(/```$/, "").trim();
+      }
+      
+      recipeObject = JSON.parse(cleanedJson);
+      recipeObject.isLocalLlm = true;
+      isLocalLlm = true;
+      console.log(`[Local LLM] Structured recipe successfully received: ${recipeObject.recipeName}`);
+      
+      // Store in memory cache to avoid unnecessary calls for identical sets
+      recipeCache.set(cacheKey, recipeObject);
+    } catch (llmError: any) {
+      console.warn("Local LLM call failed. Falling back to rule-based local Chef engine:", llmError);
+      recipeObject = generateLocalRecipe(ingredients, lang);
+      isFallback = true;
+    }
+  } else if (hasApiKey) {
     try {
       const googleAI = new GoogleGenAI({
         apiKey: process.env.GEMINI_API_KEY,
@@ -639,7 +709,8 @@ app.post("/api/recipe", async (req, res) => {
       recipe: recipeObject,
       saved: true,
       historyCount,
-      isFallback
+      isFallback,
+      isLocalLlm
     });
   } catch (error: any) {
     console.error("Recipe route record keeping error:", error);

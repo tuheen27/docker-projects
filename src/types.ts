@@ -29,4 +29,5 @@ export interface ApiResponse {
   historyCount: number;
   cached?: boolean;
   isFallback?: boolean;
+  isLocalLlm?: boolean;
 }

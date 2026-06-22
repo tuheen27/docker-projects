@@ -55,6 +55,47 @@ Once initialized, open your browser and navigate to:
 
 ---
 
+## 🤖 Running with Local LLMs (Ollama, LM Studio, etc.)
+
+"Helping Hand" is fully equipped to route its cooking queries directly to local, private LLMs hosted on your personal workstation! This bypasses the cloud, preserves your data privacy, and requires no API keys or internet connection.
+
+### How Local Integration Works
+1. **Express Backend Proxy:** The backend acts as a highly resilient proxy, intercepting pantry selections and forwarding them to your choice of local model using the universal OpenAI-compatible Chat Completions standard (`/chat/completions`).
+2. **Graceful Fallbacks:** If your local model is starting up, paused, or returns incomplete JSON, the Express server gracefully falls back to our classical rule-based chef generator so your workstation always hums cleanly.
+3. **Structured Outputs:** It informs the LLM to format output strictly in JSON, matching the exact TypeScript types expected by our client UI.
+
+### Step-by-Step Configuration
+
+#### Option A: Running with Ollama (Recommended)
+1. Download and start [Ollama](https://ollama.com/) on your workstation.
+2. Download a high-quality model (we recommend `gemma2`, `llama3.1`, or `qwen2.5-coder`):
+   ```bash
+   ollama pull gemma2
+   ```
+3. Update your local `.env` file to instruct Helping Hand to talk to Ollama:
+   ```env
+   # Instruct target to hit Ollama's local OpenAI-compatible endpoint
+   LOCAL_LLM_URL="http://localhost:11434/v1"
+   # Specify the model you have downloaded locally
+   LOCAL_LLM_MODEL="gemma2"
+   ```
+4. Restart your "Helping Hand" development server (`npm run dev`). That's all! Recipes will now generate locally.
+
+#### Option B: Running with LM Studio
+1. Launch [LM Studio](https://lmstudio.ai/) on your platform.
+2. Search and download any GGUF instruct model (e.g., `Gemma-2-9B` or `Llama-3`).
+3. Click the **Developer / Local Server** tab (the double headed-arrow icon on the left panel).
+4. Select your loaded model from the dropdown at the top, configure the port (default is usually `1234`), and click **Start Server**.
+5. Update your local `.env` file:
+   ```env
+   LOCAL_LLM_URL="http://localhost:1234/v1"
+   # Specify model name as shown in the server tab
+   LOCAL_LLM_MODEL="gemma2"
+   ```
+6. Boot up Helping Hand! When custom recipes are generated, a custom **🤖 Local LLM** badge will print on the recipe container in your client UI.
+
+---
+
 ## 🗄️ Where is My Logged Data Stored?
 
 - **Local Excel Ledger:** The moment you click **Get Recipe**, the Express backend builds and appends a record to **`cooking_history.xlsx`** directly inside your project's root folder.

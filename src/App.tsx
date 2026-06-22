@@ -197,6 +197,7 @@ export default function App() {
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [isCached, setIsCached] = useState(false);
   const [isFallback, setIsFallback] = useState(false);
+  const [isLocalLlm, setIsLocalLlm] = useState(false);
   const [completedSteps, setCompletedSteps] = useState<number[]>([]);
 
   // History state
@@ -306,6 +307,7 @@ export default function App() {
     setRecipe(null);
     setIsCached(false);
     setIsFallback(false);
+    setIsLocalLlm(false);
     setCompletedSteps([]);
     showToastMsg("Kitchen workstation wiped clean!", "info");
   };
@@ -325,6 +327,7 @@ export default function App() {
     setRecipe(null);
     setIsCached(false);
     setIsFallback(false);
+    setIsLocalLlm(false);
     setCompletedSteps([]);
 
     try {
@@ -346,6 +349,7 @@ export default function App() {
       setRecipe(data.recipe);
       setIsCached(!!data.cached);
       setIsFallback(!!data.isFallback);
+      setIsLocalLlm(!!data.isLocalLlm);
       showToastMsg(
         language === "Bengali"
           ? `🎉 এআই শেফ সুপারিশ করেছেন: "${data.recipe.recipeName}"!`
@@ -737,6 +741,12 @@ export default function App() {
                         {isCached && (
                           <span className="px-2 py-0.5 bg-white/10 backdrop-blur border border-white/20 text-white rounded-md text-[9px] font-bold font-mono tracking-wider uppercase">
                             ⚡ {language === "Bengali" ? "মেমরাইজড ক্যাশ" : "Cached Server Side"}
+                          </span>
+                        )}
+
+                        {isLocalLlm && (
+                          <span className="px-2 py-0.5 bg-blue-500/30 border border-blue-400 text-blue-200 rounded-md text-[9px] font-bold font-mono tracking-wider uppercase">
+                            🤖 {language === "Bengali" ? "লোকাল এলএলএম" : "Local LLM"}
                           </span>
                         )}
 
