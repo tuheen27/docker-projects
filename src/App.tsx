@@ -195,13 +195,9 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [loadingMessage, setLoadingMessage] = useState("");
   const [recipe, setRecipe] = useState<Recipe | null>(null);
-  const [s3Url, setS3Url] = useState<string | null>(null);
-  const [s3Error, setS3Error] = useState<string | null>(null);
+  const [isCached, setIsCached] = useState(false);
+  const [isFallback, setIsFallback] = useState(false);
   const [completedSteps, setCompletedSteps] = useState<number[]>([]);
-  
-  // S3 states from backend
-  const [s3Active, setS3Active] = useState(false);
-  const [s3Bucket, setS3Bucket] = useState("");
 
   // History state
   const [history, setHistory] = useState<Submission[]>([]);
@@ -232,21 +228,7 @@ export default function App() {
 
   useEffect(() => {
     fetchHistory();
-    fetchStatus();
   }, []);
-
-  const fetchStatus = async () => {
-    try {
-      const res = await fetch("/api/status");
-      if (res.ok) {
-        const data = await res.json();
-        setS3Active(data.s3Active);
-        setS3Bucket(data.s3Bucket);
-      }
-    } catch (e) {
-      console.error("Error fetching S3 configuration status:", e);
-    }
-  };
 
   useEffect(() => {
     if (loading) {
@@ -322,8 +304,8 @@ export default function App() {
     setSelectedIngredients([]);
     setCustomList([]);
     setRecipe(null);
-    setS3Url(null);
-    setS3Error(null);
+    setIsCached(false);
+    setIsFallback(false);
     setCompletedSteps([]);
     showToastMsg("Kitchen workstation wiped clean!", "info");
   };
@@ -341,8 +323,8 @@ export default function App() {
 
     setLoading(true);
     setRecipe(null);
-    setS3Url(null);
-    setS3Error(null);
+    setIsCached(false);
+    setIsFallback(false);
     setCompletedSteps([]);
 
     try {
@@ -362,10 +344,8 @@ export default function App() {
 
       const data: ApiResponse = await res.json();
       setRecipe(data.recipe);
-      setS3Url(data.s3Url || null);
-      if (data.s3Error) {
-        setS3Error(data.s3Error);
-      }
+      setIsCached(!!data.cached);
+      setIsFallback(!!data.isFallback);
       showToastMsg(
         language === "Bengali"
           ? `🎉 এআই শেফ সুপারিশ করেছেন: "${data.recipe.recipeName}"!`
@@ -418,7 +398,6 @@ export default function App() {
     
     setRecipe(r);
     setCompletedSteps([]);
-    setS3Url(item.s3Url || null);
     setShowHistory(false);
     showToastMsg(`Loaded "${item.recipeName}" from records`, "success");
   };
@@ -662,20 +641,11 @@ export default function App() {
             )}
           </div>
 
-          {/* S3 System Sync Status Card */}
+          {/* System status Card */}
           <div className="p-4 bg-amber-50/50 border border-amber-100 text-[13px] text-[#5C4D46] rounded-2xl flex items-start gap-3">
             <AlertCircle className="w-5 h-5 text-amber-600 stroke-[1.75] shrink-0 mt-0.5" />
             <div className="leading-relaxed">
               <span className="font-semibold text-[#402318]">{t.continuousLogging}</span> {t.excelTip} <code className="bg-amber-100/60 px-1 py-0.5 rounded font-mono text-xs">cooking_history.xlsx</code>.
-              {s3Active ? (
-                <span className="text-emerald-700 font-semibold block mt-1 flex items-center gap-1">
-                  <CloudCheck className="w-4 h-4" /> {t.s3Active} (Pushing to S3 Bucket: {s3Bucket || "Default"})
-                </span>
-              ) : (
-                <span className="text-amber-800 font-normal block mt-1 text-xs">
-                  {t.s3Inactive}
-                </span>
-              )}
             </div>
           </div>
         </section>
@@ -757,9 +727,25 @@ export default function App() {
                 >
                   {/* Decorative Banner */}
                   <div className="bg-gradient-to-r from-emerald-700 to-emerald-800 px-6 py-5.5 text-white relative">
-                    <div className="flex items-center gap-2.5 mb-2.5">
-                      <Utensils className="w-5 h-5 text-emerald-300 stroke-[2.25]" />
-                      <span className="text-[10px] uppercase font-bold tracking-widest text-emerald-200">{t.suggestedGourmet}</span>
+                    <div className="flex flex-wrap items-center gap-2 mb-2.5 justify-between">
+                      <div className="flex items-center gap-1.5">
+                        <Utensils className="w-4 h-4 text-emerald-300 stroke-[2.25]" />
+                        <span className="text-[10px] uppercase font-bold tracking-widest text-emerald-200">{t.suggestedGourmet}</span>
+                      </div>
+                      
+                      <div className="flex gap-1.5">
+                        {isCached && (
+                          <span className="px-2 py-0.5 bg-white/10 backdrop-blur border border-white/20 text-white rounded-md text-[9px] font-bold font-mono tracking-wider uppercase">
+                            ⚡ {language === "Bengali" ? "মেমরাইজড ক্যাশ" : "Cached Server Side"}
+                          </span>
+                        )}
+
+                        {isFallback && (
+                          <span className="px-2 py-0.5 bg-amber-500/25 border border-amber-400 text-amber-200 rounded-md text-[9px] font-bold font-mono tracking-wider uppercase animate-pulse">
+                            🔌 {language === "Bengali" ? "হ্যান্ড ক্রাফটেড রেসিপি" : "Homestyle Fallback Local"}
+                          </span>
+                        )}
+                      </div>
                     </div>
 
                     <h3 className="font-serif font-semibold text-lg sm:text-xl leading-tight text-white tracking-tight">
@@ -879,29 +865,6 @@ export default function App() {
                       </div>
                     )}
 
-                    {/* S3 File Upload Link Badge */}
-                    {s3Url && (
-                      <div className="mt-2 p-3.5 bg-emerald-50 rounded-xl border border-emerald-100/85 flex items-center gap-3">
-                        <span className="text-xl">📊</span>
-                        <div className="text-xs">
-                          <span className="font-semibold text-emerald-950 block">{t.s3Synced}</span>
-                          <a 
-                            href={s3Url} 
-                            target="_blank" 
-                            rel="noopener noreferrer" 
-                            className="text-emerald-700 hover:text-emerald-800 underline font-medium inline-block mt-0.5"
-                          >
-                            {t.exploreS3} &nbsp;&rarr;
-                          </a>
-                        </div>
-                      </div>
-                    )}
-                    
-                    {s3Error && (
-                      <div className="mt-2 p-3 bg-red-50 rounded-xl border border-red-100 text-red-800 text-[11px] leading-normal">
-                        <strong>Cloud Sync Warning:</strong> {s3Error}. However, your cooking history is preserved on local storage ledger.
-                      </div>
-                    )}
 
                   </div>
                 </motion.div>

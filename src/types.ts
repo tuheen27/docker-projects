@@ -27,4 +27,6 @@ export interface ApiResponse {
   s3Url?: string;
   s3Error?: string;
   historyCount: number;
+  cached?: boolean;
+  isFallback?: boolean;
 }
