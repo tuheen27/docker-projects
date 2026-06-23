@@ -1,103 +1,178 @@
-# Helping Hand — AI Cooking Assistant & Pantry Ledger
+# Helping Hand
 
-**Helping Hand** is a sleek, beautiful full-stack application designed to help you cook delicious Indian recipes based on elements currently available in your kitchen stock. It features a curated checkable pantry list, a dynamic interactive step-by-step cooking progress system, and logs all generated recipes inside a persistent Excel spreadsheet ledger.
+Helping Hand is a split full-stack cooking assistant with two source folders only:
 
----
+- [backend/](backend/) for the Express + recipe generation API
+- [frontend/](frontend/) for the React + Vite UI
 
-## 🚀 How to Run "Helping Hand" on Your Local System
+It helps users pick pantry ingredients, generate Indian recipes, and save each recipe request into an Excel history file.
 
-Follow these simple steps to install dependencies, configure your environment, and boot up the development servers on your computer:
+## Quick Start
 
-### 1. Prerequisites
-Make sure you have **Node.js** installed on your workstation. We recommend **Node.js v18 or higher**.
-- You can check your version by running:
+Use this as a first-time setup checklist.
+
+- [ ] Install backend dependencies
   ```bash
-  node -v
+  cd backend
+  npm install
   ```
+- [ ] Install frontend dependencies
+  ```bash
+  cd ../frontend
+  npm install
+  ```
+- [ ] Start the app in development mode
+  ```bash
+  cd ../backend
+  npm run dev
+  ```
+- [ ] Open the app
+  - http://localhost:3000
 
-### 2. Install Dependencies
-Open a terminal in the root folder of the downloaded project and run the standard package installer:
-```bash
-npm install
+## Project Layout
+
+```text
+helping-hand/
+├── backend/
+│   ├── package.json
+│   ├── server.ts
+│   └── tsconfig.json
+└── frontend/
+    ├── package.json
+    ├── vite.config.ts
+    ├── tsconfig.json
+    └── src/
+        ├── App.tsx
+        ├── main.tsx
+        ├── index.css
+        └── types.ts
 ```
-This downloads all necessary modules, including:
-- **Express & Vite** for the full-stack server
-- **@google/genai** for the Gemini model integration
-- **xlsx** for physical spreadsheet logging
-- **Lucide React** for custom kitchen vector iconography
 
-### 3. Setup Your Environment Secrets
-The application uses the official **Google Gemini API** to generate chef-quality recipe guides. 
+## What Each Folder Does
 
-1. Duplicate the `.env.example` file and rename it to `.env`:
+### Backend
+
+The backend is the runtime server. It:
+
+- serves the app in development with Vite middleware
+- builds and returns recipe suggestions
+- stores recipe history in `cooking_history.xlsx`
+- exposes API routes for history and downloads
+
+### Frontend
+
+The frontend is the user interface. It:
+
+- shows the ingredient selection experience
+- lets the user switch English/Bengali
+- fetches history from the backend
+- renders recipe results and the cooking ledger UI
+
+## Available Scripts
+
+### backend/
+
+- `npm run dev` starts the full app in development mode on port `3000`
+- `npm run build` bundles the server into `backend/dist/server.cjs`
+- `npm start` runs the production server
+- `npm run lint` type-checks the backend
+
+### frontend/
+
+- `npm run dev` starts the UI-only Vite dev server
+- `npm run build` builds the frontend into `frontend/dist`
+- `npm run preview` previews the frontend build
+- `npm run lint` type-checks the frontend
+
+## Recommended Run Modes
+
+<details>
+<summary><strong>Development mode</strong></summary>
+
+This is the fastest way to work on the app.
+
+1. Install dependencies in both folders.
+2. Run `npm run dev` from [backend/](backend/).
+3. Open http://localhost:3000.
+4. Edit the UI inside [frontend/src/App.tsx](frontend/src/App.tsx) and the server inside [backend/server.ts](backend/server.ts).
+
+</details>
+
+<details>
+<summary><strong>Production mode</strong></summary>
+
+Use this to verify the split build works end to end.
+
+1. Build the frontend:
    ```bash
-   cp .env.example .env
+   cd frontend
+   npm run build
    ```
-2. Open the new `.env` file in your favorite text editor.
-3. Configure your **Gemini API Key**:
-   ```env
-   GEMINI_API_KEY="your_actual_google_gemini_api_key_here"
+2. Build the backend:
+   ```bash
+   cd ../backend
+   npm run build
    ```
-   *Note: If you don't have an API key, get one for free at the [Google AI Studio Console](https://aistudio.google.com/).*
+3. Start the backend:
+   ```bash
+   npm start
+   ```
+4. Open http://localhost:3000 or the port you set in `PORT`.
 
-4. *(Optional)* If you decide to connect S3 bucket uploads later, populate the AWS keys. If left blank, the app will gracefully run offline, storing everything in your local `cooking_history.xlsx` workbook on your disk!
+</details>
 
-### 4. Boot the Application
-Run the unified development script:
-```bash
+## Environment Variables
+
+Set these before starting the backend if you want recipe generation to use external services.
+
+- `PORT` controls the server port, default `3000`
+- `GEMINI_API_KEY` enables Gemini-backed recipe generation
+- `LOCAL_LLM_URL` points the backend to a local OpenAI-compatible server
+- `LOCAL_LLM_MODEL` sets the model name used for local LLM calls
+
+PowerShell example:
+
+```powershell
+$env:GEMINI_API_KEY="your-key"
+$env:LOCAL_LLM_URL="http://localhost:11434/v1"
+$env:LOCAL_LLM_MODEL="gemma2"
+cd backend
 npm run dev
 ```
 
-This runs `server.ts` directly with pre-bundled type-stripping via `tsx`.
+## API Overview
 
-Once initialized, open your browser and navigate to:
-👉 **[http://localhost:3000](http://localhost:3000)**
+The backend exposes these routes:
 
----
+- `GET /api/status` returns basic service status
+- `GET /api/history` returns saved recipe history
+- `GET /api/history/download` downloads the Excel history file
+- `POST /api/recipe` generates a recipe from selected ingredients
 
-## 🤖 Running with Local LLMs (Ollama, LM Studio, etc.)
+Example request:
 
-"Helping Hand" is fully equipped to route its cooking queries directly to local, private LLMs hosted on your personal workstation! This bypasses the cloud, preserves your data privacy, and requires no API keys or internet connection.
+```bash
+curl -X POST http://localhost:3000/api/recipe \
+  -H "Content-Type: application/json" \
+  -d '{"ingredients":["Paneer","Tomato","Onion"],"language":"English"}'
+```
 
-### How Local Integration Works
-1. **Express Backend Proxy:** The backend acts as a highly resilient proxy, intercepting pantry selections and forwarding them to your choice of local model using the universal OpenAI-compatible Chat Completions standard (`/chat/completions`).
-2. **Graceful Fallbacks:** If your local model is starting up, paused, or returns incomplete JSON, the Express server gracefully falls back to our classical rule-based chef generator so your workstation always hums cleanly.
-3. **Structured Outputs:** It informs the LLM to format output strictly in JSON, matching the exact TypeScript types expected by our client UI.
+## What New Developers Should Edit
 
-### Step-by-Step Configuration
+- UI work belongs in [frontend/src/App.tsx](frontend/src/App.tsx)
+- Shared data types belong in [frontend/src/types.ts](frontend/src/types.ts)
+- API and recipe logic belong in [backend/server.ts](backend/server.ts)
+- Frontend build and Vite settings belong in [frontend/vite.config.ts](frontend/vite.config.ts)
 
-#### Option A: Running with Ollama (Recommended)
-1. Download and start [Ollama](https://ollama.com/) on your workstation.
-2. Download a high-quality model (we recommend `gemma2`, `llama3.1`, or `qwen2.5-coder`):
-   ```bash
-   ollama pull gemma2
-   ```
-3. Update your local `.env` file to instruct Helping Hand to talk to Ollama:
-   ```env
-   # Instruct target to hit Ollama's local OpenAI-compatible endpoint
-   LOCAL_LLM_URL="http://localhost:11434/v1"
-   # Specify the model you have downloaded locally
-   LOCAL_LLM_MODEL="gemma2"
-   ```
-4. Restart your "Helping Hand" development server (`npm run dev`). That's all! Recipes will now generate locally.
+## Troubleshooting
 
-#### Option B: Running with LM Studio
-1. Launch [LM Studio](https://lmstudio.ai/) on your platform.
-2. Search and download any GGUF instruct model (e.g., `Gemma-2-9B` or `Llama-3`).
-3. Click the **Developer / Local Server** tab (the double headed-arrow icon on the left panel).
-4. Select your loaded model from the dropdown at the top, configure the port (default is usually `1234`), and click **Start Server**.
-5. Update your local `.env` file:
-   ```env
-   LOCAL_LLM_URL="http://localhost:1234/v1"
-   # Specify model name as shown in the server tab
-   LOCAL_LLM_MODEL="gemma2"
-   ```
-6. Boot up Helping Hand! When custom recipes are generated, a custom **🤖 Local LLM** badge will print on the recipe container in your client UI.
+- If the app does not start, confirm both folders have run `npm install`.
+- If you see missing dependency errors, rebuild the folder that owns the missing package.
+- If the production app 404s, make sure the frontend build was created before starting the backend.
+- If the history file is empty, generate one recipe first.
 
----
+## Notes For Contributors
 
-## 🗄️ Where is My Logged Data Stored?
-
-- **Local Excel Ledger:** The moment you click **Get Recipe**, the Express backend builds and appends a record to **`cooking_history.xlsx`** directly inside your project's root folder.
-- **Viewing & Editing:** You can open this `.xlsx` file natively in Microsoft Excel, Google Sheets, or LibreOffice! It updates incrementally and dynamically without overwriting old submissions.
-- **Ledger Audits:** You can download it directly from the "Saved Ledger" or "Download Excel Report" buttons in the app's browser interface.
+- Keep the repository root minimal.
+- Do not reintroduce root-level app files unless the project is moved back to a monolith.
+- The source of truth is now the two folders: backend and frontend.

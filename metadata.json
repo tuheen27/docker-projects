@@ -1,6 +1,0 @@
-{
-  "name": "Helping Hand",
-  "description": "An AI-powered recipe generator that helps users cook delicious Indian dishes based on available household ingredients, and saves compilation logs to Excel.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

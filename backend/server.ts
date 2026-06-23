@@ -20,7 +20,7 @@ try {
 }
 
 const app = express();
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
 app.use(express.json());
 
@@ -722,13 +722,15 @@ Output only raw, clean JSON starting with '{' and ending with '}'. Do not includ
 // ── VITE MIDDLEWARE INTERFACE INTEGRATION ──
 async function startServer() {
   if (process.env.NODE_ENV !== "production") {
+    const frontendRoot = path.resolve(process.cwd(), "..", "frontend");
     const vite = await createViteServer({
+      root: frontendRoot,
       server: { middlewareMode: true },
       appType: "spa",
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.join(process.cwd(), "dist");
+    const distPath = path.resolve(process.cwd(), "..", "frontend", "dist");
     app.use(express.static(distPath));
     app.get("*", (req, res) => {
       res.sendFile(path.join(distPath, "index.html"));
