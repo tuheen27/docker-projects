@@ -140,6 +140,50 @@ cd backend
 npm run dev
 ```
 
+<details>
+<summary><strong>Local LLM setup</strong></summary>
+
+Use this if you want Helping Hand to generate recipes from a local model instead of Gemini.
+
+### How it works
+
+- The backend sends a request to an OpenAI-compatible endpoint at `/chat/completions`
+- The response must be valid JSON matching the recipe schema
+- If the local model fails, the backend falls back to the built-in rule-based recipe generator
+
+### Ollama
+
+1. Install and start [Ollama](https://ollama.com/).
+2. Pull a model, for example:
+  ```bash
+  ollama pull gemma2
+  ```
+3. Set these environment variables in the backend shell:
+  ```powershell
+  $env:LOCAL_LLM_URL="http://localhost:11434/v1"
+  $env:LOCAL_LLM_MODEL="gemma2"
+  ```
+4. Start the backend from [backend/](backend/).
+
+### LM Studio
+
+1. Install and launch [LM Studio](https://lmstudio.ai/).
+2. Open the local server panel and start the server.
+3. Set these environment variables in the backend shell:
+  ```powershell
+  $env:LOCAL_LLM_URL="http://localhost:1234/v1"
+  $env:LOCAL_LLM_MODEL="gemma2"
+  ```
+4. Start the backend from [backend/](backend/).
+
+### Recommended models
+
+- `gemma2`
+- `llama3.1`
+- `qwen2.5`
+
+</details>
+
 ## API Overview
 
 The backend exposes these routes:
