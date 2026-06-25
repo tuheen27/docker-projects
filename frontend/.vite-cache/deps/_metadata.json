@@ -1,0 +1,61 @@
+{
+  "hash": "cd7126cc",
+  "configHash": "95becb2c",
+  "lockfileHash": "b140fa48",
+  "browserHash": "e40a4059",
+  "optimized": {
+    "react": {
+      "src": "../../node_modules/react/index.js",
+      "file": "react.js",
+      "fileHash": "cc80446c",
+      "needsInterop": true
+    },
+    "react-dom": {
+      "src": "../../node_modules/react-dom/index.js",
+      "file": "react-dom.js",
+      "fileHash": "6afb3276",
+      "needsInterop": true
+    },
+    "react/jsx-dev-runtime": {
+      "src": "../../node_modules/react/jsx-dev-runtime.js",
+      "file": "react_jsx-dev-runtime.js",
+      "fileHash": "81c7b0bb",
+      "needsInterop": true
+    },
+    "react/jsx-runtime": {
+      "src": "../../node_modules/react/jsx-runtime.js",
+      "file": "react_jsx-runtime.js",
+      "fileHash": "6a6e81f6",
+      "needsInterop": true
+    },
+    "lucide-react": {
+      "src": "../../node_modules/lucide-react/dist/esm/lucide-react.js",
+      "file": "lucide-react.js",
+      "fileHash": "b093b949",
+      "needsInterop": false
+    },
+    "motion/react": {
+      "src": "../../node_modules/motion/dist/es/react.mjs",
+      "file": "motion_react.js",
+      "fileHash": "7c77fc31",
+      "needsInterop": false
+    },
+    "react-dom/client": {
+      "src": "../../node_modules/react-dom/client.js",
+      "file": "react-dom_client.js",
+      "fileHash": "2ac0f936",
+      "needsInterop": true
+    }
+  },
+  "chunks": {
+    "chunk-J6M7HQOR": {
+      "file": "chunk-J6M7HQOR.js"
+    },
+    "chunk-6AFU74R6": {
+      "file": "chunk-6AFU74R6.js"
+    },
+    "chunk-OGXXQJR3": {
+      "file": "chunk-OGXXQJR3.js"
+    }
+  }
+}

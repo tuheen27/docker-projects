@@ -57,7 +57,7 @@ function cleanJsonContent(content) {
 }
 async function generateRecipeWithLocalLlm(params) {
   const { ingredients, lang, localLlmUrl, localLlmModel } = params;
-  const response = await fetch(`${localLlmUrl}/chat/completions`, {
+  const response = await fetch(`${localLlmUrl}/v1/chat/completions`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json"
@@ -104,7 +104,7 @@ try {
   resolvedDirname = __dirname;
 }
 var app = (0, import_express.default)();
-var PORT = Number(process.env.PORT) || 3e3;
+var PORT = Number(process.env.PORT) || 8080;
 app.use(import_express.default.json());
 var historyFilePath = import_path.default.join(process.cwd(), "cooking_history.xlsx");
 function appendRecordToExcel(record) {
@@ -537,7 +537,7 @@ app.post("/api/recipe", async (req, res) => {
   if (localLlmUrl) {
     try {
       const targetModel = process.env.LOCAL_LLM_MODEL || "gemma2";
-      console.log(`[Local LLM] Contacting local endpoint: ${localLlmUrl}/chat/completions with model: ${targetModel}`);
+      console.log(`[Local LLM] Contacting local endpoint: ${localLlmUrl}/v1/chat/completions with model: ${targetModel}`);
       recipeObject = await generateRecipeWithLocalLlm({
         ingredients,
         lang,

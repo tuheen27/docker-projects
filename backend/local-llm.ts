@@ -50,7 +50,7 @@ export async function generateRecipeWithLocalLlm(params: {
   localLlmModel: string;
 }): Promise<RecipeDraft> {
   const { ingredients, lang, localLlmUrl, localLlmModel } = params;
-  const response = await fetch(`${localLlmUrl}/chat/completions`, {
+  const response = await fetch(`${localLlmUrl}/v1/chat/completions`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json"

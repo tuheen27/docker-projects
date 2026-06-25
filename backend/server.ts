@@ -517,7 +517,7 @@ app.post("/api/recipe", async (req, res) => {
   if (localLlmUrl) {
     try {
       const targetModel = process.env.LOCAL_LLM_MODEL || "gemma2";
-      console.log(`[Local LLM] Contacting local endpoint: ${localLlmUrl}/chat/completions with model: ${targetModel}`);
+      console.log(`[Local LLM] Contacting local endpoint: ${localLlmUrl}/v1/chat/completions with model: ${targetModel}`);
       recipeObject = await generateRecipeWithLocalLlm({
         ingredients,
         lang,
