@@ -1,0 +1,62 @@
+version: '3.8'
+
+# Isolated internal network for your containers
+networks:
+  llm-app-network:
+    driver: bridge
+
+# Persistent storage for backend logs or file uploads
+volumes:
+  backend-storage:
+    driver: local
+
+services:
+
+  # 1. FRONTEND SERVICE (Vite + Nginx)
+  frontend:
+    build:
+      context: ./frontend                 # Path to directory containing your frontend Dockerfile
+      dockerfile: Dockerfile              # Name of your frontend Dockerfile
+    container_name: node-vite-frontend
+    ports:
+      - "3000:80"                        # Access the web UI via http://localhost:3000
+    networks:
+      - llm-app-network
+    depends_on:
+      - backend                          # Backend will start up before the frontend
+    deploy:
+      resources:
+        limits:
+          cpus: '0.50'                   # Limit to half a CPU core
+          memory: 256M                   # Max 256MB RAM (Nginx is very lightweight)
+        reservations:
+          cpus: '0.10'
+          memory: 64M
+
+  # 2. BACKEND SERVICE (Node.js + TS Build)
+  backend:
+    build:
+      context: ./backend                  # Path to directory containing your backend Dockerfile
+      dockerfile: Dockerfile              # Name of your backend Dockerfile
+    container_name: node-ts-backend
+    ports:
+      - "8080:8080"                       # Exposes port 8080 as required by your runtime CMD
+    volumes:
+      - backend-storage:/application/backend/data
+    networks:
+      - llm-app-network
+    extra_hosts:
+      - "host.docker.internal:host-gateway" # Required to bypass container network and talk to local machine
+    environment:
+      - PORT=8080
+      - NODE_ENV=production
+      # Environment variable your 'local-llm.ts' can read to communicate with Ollama
+      - LLM_HOST_URL=http://docker.internal
+    deploy:
+      resources:
+        limits:
+          cpus: '1.5'                    # Max 1.5 CPU cores
+          memory: 1G                     # Max 1GB RAM for handling heavy AI request payloads
+        reservations:
+          cpus: '0.50'
+          memory: 512M

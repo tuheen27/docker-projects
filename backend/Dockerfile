@@ -22,4 +22,3 @@ RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
 USER node
 EXPOSE 8080
 CMD ["node", "dist/server.cjs"]
-
